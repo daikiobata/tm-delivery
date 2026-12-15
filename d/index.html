@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="../assets/base.css">
 <script src="../config.js"></script>
 <style>
-  body { overflow-x: hidden; background: var(--bg) url(../assets/pattern-cream.svg) 0 0 / 76px auto; }
+  body { overflow-x: hidden; background: var(--bg) url(../assets/pattern-cream.png) 0 0 / 480px auto; }
   body.revealed { background: var(--bg); }
   header { background: rgba(255,252,242,.92); backdrop-filter: blur(6px); }
   footer { background: transparent; }
@@ -45,14 +45,14 @@
   }
   .gift:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 10px; border-radius: 12px; }
   .gift .body {
-    position: absolute; bottom: 0; left: 20px; width: 180px; height: 140px; background: var(--box) url(../assets/pattern-navy.svg) 0 0 / 60px auto;
+    position: absolute; bottom: 0; left: 20px; width: 180px; height: 140px; background: var(--box) url(../assets/pattern-navy.png) 0 0 / 300px auto;
     border-radius: 6px 6px 12px 12px; box-shadow: inset 0 -14px 0 rgba(10,30,55,.55), 0 18px 30px -12px rgba(15,42,75,.5); z-index: 3;
   }
   .gift .body::before, .gift .lid::before {
     content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 28px; transform: translateX(-50%); background: var(--ribbon);
   }
   .gift .lid {
-    position: absolute; bottom: 132px; left: 8px; width: 204px; height: 44px; background: var(--box) url(../assets/pattern-navy.svg) 0 0 / 60px auto; border-radius: 8px;
+    position: absolute; bottom: 132px; left: 8px; width: 204px; height: 44px; background: var(--box) url(../assets/pattern-navy.png) 0 0 / 300px auto; border-radius: 8px;
     box-shadow: inset 0 -8px 0 rgba(10,30,55,.55); transition: transform .7s cubic-bezier(.3,1.6,.5,1), opacity .5s .3s; z-index: 4;
   }
   .gift .bow { position: absolute; left: 50%; top: -34px; transform: translateX(-50%); width: 90px; height: 40px; }
@@ -117,7 +117,7 @@
     mix-blend-mode: soft-light;
   }
   .face.back { transform: rotateY(180deg); }
-  .face.back.blank { display: grid; place-items: center; background: var(--cream) url(../assets/pattern-cream.svg) 0 0 / 120px auto; }
+  .face.back.blank { display: grid; place-items: center; background: var(--cream) url(../assets/pattern-cream.png) 0 0 / 480px auto; }
   .face.back.blank .mark { background: #fff; padding: 22px 28px; border-radius: 14px; }
   .face.back.blank .mark img { width: 64px; display: block; margin: 0 auto 6px; }
   .face.back.blank .mark { text-align: center; color: var(--muted); font-size: 13px; line-height: 2; }
