@@ -173,8 +173,29 @@
       </form>
     </div>
     <div class="card">
+      <h3>freee 連携</h3>
+      <p>チップを受け取ると、freee に <b>取引（未決済の収入）</b> と <b>領収書（freee請求書・未送付）</b> を自動で作ります。<br>
+        領収書は freee の画面から確認してお客様へ送ってください。</p>
+      <div class="status-line"><span class="dot" id="freeeDot"></span>freee との接続<span class="sub" id="freeeTxt"></span></div>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-primary btn-sm" id="freeeConnect" type="button">freee と接続する</button>
+        <button class="btn btn-ghost btn-sm hidden" id="freeeDisconnect" type="button">接続を解除</button>
+      </div>
+      <form id="freeeForm" class="hidden" style="margin-top:16px">
+        <div class="row">
+          <div class="field"><label>勘定科目</label><select name="accountItemId"></select></div>
+          <div class="field"><label>税区分</label><select name="taxCode"></select></div>
+          <div class="field"><label>領収書の消費税率</label><select name="receiptTaxRate">
+            <option value="10">10%</option><option value="8">8%</option><option value="0">0%（対象外）</option></select></div>
+        </div>
+        <span class="help">勘定科目・税区分は税理士さんの方針に合わせて選んでください。両方を選ぶまで freee には送られません（受取済みのチップは後から送れます）。</span>
+        <div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn btn-primary btn-sm">保存</button></div>
+      </form>
+      <p style="margin-top:14px;margin-bottom:0;font-size:13px;color:var(--muted);line-height:1.9" id="freeeHelp"></p>
+    </div>
+    <div class="card">
       <h3>連携の状態</h3>
-      <p>Slack と Stripe の秘密情報はサーバーの <code>.env</code> で設定します。</p>
+      <p>Slack と Stripe の秘密情報は Supabase の Edge Functions → Secrets で設定します。</p>
       <div class="status-line"><span class="dot" id="slackDot"></span>Slack 通知（開封・チップ受取）<span class="sub" id="slackTxt"></span></div>
       <div class="status-line"><span class="dot" id="stripeDot"></span>Stripe 決済（STRIPE_SECRET_KEY）<span class="sub" id="stripeTxt"></span></div>
       <div class="status-line"><span class="dot" id="hookDot"></span>Stripe Webhook（任意・取りこぼし防止）<span class="sub" id="hookTxt"></span></div>
@@ -238,6 +259,12 @@ async function start() {
   try { ME = await api("me"); } catch { return showLogin(); }
   $("#loginView").classList.add("hidden"); $("#appView").classList.remove("hidden");
   loadList();
+  const fr = new URLSearchParams(location.search).get("freee");
+  if (fr) {
+    history.replaceState(null, "", location.pathname);
+    toast({ ok: "freee と接続しました", cancel: "freee の接続をキャンセルしました" }[fr] || "freee の接続に失敗しました", fr !== "ok" && fr !== "cancel");
+    document.querySelector('[data-tab="settings"]')?.click();
+  }
 }
 
 // ---------- タブ ----------
@@ -400,7 +427,9 @@ function openDetail(id, freshPassword) {
           <div class="tip-row"><b>${yen(t.amount)}</b>${t.rate ? ` <span class="sub">（${esc(t.rate)}）</span>` : ""}
             <span class="badge ${t.status === "paid" ? "b-open" : t.status === "demo" ? "b-draft" : "b-exp"}" style="margin-left:6px">${{ paid: "受取済み", demo: "デモ", pending: "決済待ち" }[t.status]}</span>
             <span class="sub" style="float:right">${fmtDateTime(t.paid_at || t.created_at)}</span>
-            ${t.message ? `<div class="msg">「${esc(t.message)}」</div>` : ""}</div>`).join("")}</div>` : ""}
+            ${t.message ? `<div class="msg">「${esc(t.message)}」</div>` : ""}
+            ${t.status === "paid" && ME.freee ? `<div class="sub" style="margin-top:4px">freee：${t.freee_deal_id && t.freee_receipt_id ? "取引・領収書 登録済み" : t.freee_error ? `<span style="color:#c0392b">${esc(t.freee_error)}</span>` : "未送信"}
+              ${t.freee_deal_id && t.freee_receipt_id ? "" : `<button type="button" class="btn btn-ghost btn-sm" data-freee="${esc(t.id)}" style="margin-left:6px">freee に送る</button>`}</div>` : ""}</div>`).join("")}</div>` : ""}
       </div>
 
       <form class="section" id="editForm">
@@ -442,6 +471,12 @@ function openDetail(id, freshPassword) {
   const copy = async (txt, msg) => { await navigator.clipboard.writeText(txt); toast(msg); };
   if (freshPassword) $("#copyShare").onclick = () => copy(shareText(d, freshPassword), "案内文をコピーしました");
   $("#copyUrl").onclick = () => copy(d.url, "URLをコピーしました");
+  document.querySelectorAll("[data-freee]").forEach((b) => b.onclick = async () => {
+    b.disabled = true; b.textContent = "送信中…";
+    try { await api("freee/tips/" + b.dataset.freee, { method: "POST" }); toast("freee に登録しました"); }
+    catch (err) { toast(err.message, true); }
+    await loadList(); openDetail(d.id);
+  });
 
   // アップロード
   document.querySelectorAll(".up").forEach((box) => {
@@ -524,6 +559,7 @@ async function loadSettings() {
   const c = (await api("settings")).tipConfig, f = $("#tipForm");
   f.plans.value = c.plans.join(", "); f.rates.value = c.rates.join(", "); f.minCustom.value = c.minCustom;
   renderPreview();
+  loadFreee();
 }
 $("#tipForm").oninput = renderPreview;
 $("#tipForm").onsubmit = async (e) => {
@@ -534,6 +570,44 @@ $("#tipForm").onsubmit = async (e) => {
     ME.plans = c.plans;
     f.plans.value = c.plans.join(", "); f.rates.value = c.rates.join(", ");
     renderPreview(); toast("保存しました");
+  } catch (err) { toast(err.message, true); }
+};
+async function loadFreee() {
+  $("#freeeTxt").textContent = "確認中…";
+  let F;
+  try { F = await api("freee"); } catch (err) { $("#freeeTxt").textContent = err.message; return; }
+  const ready = F.connected && F.config.accountItemId && F.config.taxCode;
+  $("#freeeDot").classList.toggle("on", !!ready);
+  $("#freeeTxt").textContent = !F.appConfigured ? "未設定（FREEE_CLIENT_ID / FREEE_CLIENT_SECRET）"
+    : !F.connected ? "未接続" : F.error ? "エラー：" + F.error
+    : `接続済み（${F.companyName || "事業所"}）` + (ready ? "" : "・勘定科目と税区分を選んでください");
+  $("#freeeConnect").classList.toggle("hidden", !F.appConfigured);
+  $("#freeeConnect").textContent = F.connected ? "接続し直す" : "freee と接続する";
+  $("#freeeDisconnect").classList.toggle("hidden", !F.connected);
+  $("#freeeHelp").innerHTML = `freee アプリのコールバックURL：<code>${esc(F.callbackUrl)}</code>`;
+  const f = $("#freeeForm");
+  f.classList.toggle("hidden", !(F.connected && F.accountItems));
+  if (F.accountItems) {
+    f.accountItemId.innerHTML = `<option value="">選んでください</option>` + F.accountItems.map((a) =>
+      `<option value="${a.id}"${a.id === F.config.accountItemId ? " selected" : ""}>${esc(a.name)}（${esc(a.category)}）</option>`).join("");
+    f.taxCode.innerHTML = `<option value="">選んでください</option>` + F.taxes.map((t) =>
+      `<option value="${t.code}"${t.code === F.config.taxCode ? " selected" : ""}>${esc(t.name)}</option>`).join("");
+    f.receiptTaxRate.value = String(F.config.receiptTaxRate);
+  }
+}
+$("#freeeConnect").onclick = async () => {
+  try { location.href = (await api("freee/connect", { method: "POST" })).url; } catch (err) { toast(err.message, true); }
+};
+$("#freeeDisconnect").onclick = async () => {
+  if (!confirm("freee との接続を解除します。よろしいですか？（freee 側のデータは消えません）")) return;
+  try { await api("freee/disconnect", { method: "POST" }); ME.freee = false; toast("解除しました"); loadFreee(); } catch (err) { toast(err.message, true); }
+};
+$("#freeeForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  try {
+    await api("freee/config", { method: "PUT", body: { accountItemId: f.accountItemId.value, taxCode: f.taxCode.value, receiptTaxRate: f.receiptTaxRate.value } });
+    toast("保存しました"); loadFreee();
   } catch (err) { toast(err.message, true); }
 };
 $("#testSlack").onclick = async () => {
