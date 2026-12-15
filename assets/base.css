@@ -1,0 +1,54 @@
+:root {
+  /* TEAMMATE ブランドカラー */
+  --navy: #173C68;
+  --navy-dark: #0f2a4b;
+  --yellow: #F4D35E;
+  --cream: #FAF0C9;
+  --bg: #fffcf2;
+  --ink: #14243b;
+  --muted: #6f7787;
+  --accent: var(--navy);
+  --accent-2: var(--yellow);
+  --box: var(--navy);
+  --box-dark: var(--navy-dark);
+  --ribbon: var(--yellow);
+  --card: #ffffff;
+  --line: #ece5cc;
+  --ok: #3f8f5a;
+  --radius: 18px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+  background: var(--bg); color: var(--ink); min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+.logo { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; letter-spacing: .14em; font-size: 15px; color: var(--navy); }
+.logo img { width: 30px; height: 34px; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: none; border-radius: 12px; padding: 12px 18px; font-size: 14px; font-weight: 700;
+  cursor: pointer; text-decoration: none; transition: transform .1s, background .2s, opacity .2s;
+  font-family: inherit; color: inherit; background: none;
+}
+.btn:active { transform: scale(.97); }
+.btn-primary { background: var(--navy); color: #fff; }
+.btn-primary:hover { background: var(--navy-dark); }
+.btn-ghost { background: #fff; color: var(--navy); border: 1.5px solid var(--navy); }
+.btn-ghost:hover { background: var(--bg); }
+.btn-accent { background: var(--yellow); color: var(--navy); }
+.btn-accent:hover { background: #efc73f; }
+.btn-sm { padding: 7px 12px; font-size: 13px; border-radius: 9px; }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+input, textarea, select {
+  width: 100%; border: 1.5px solid var(--line); border-radius: 12px; padding: 11px 14px;
+  font-size: 15px; font-family: inherit; background: #fff; color: var(--ink);
+}
+input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); }
+.toast {
+  position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 140px);
+  background: var(--navy); color: #fff; padding: 12px 20px; border-radius: 999px; font-size: 14px;
+  transition: transform .35s cubic-bezier(.2,1.4,.4,1); z-index: 100; max-width: 90vw;
+}
+.toast.show { transform: translate(-50%, 0); }
+.toast.error { background: #b3261e; }

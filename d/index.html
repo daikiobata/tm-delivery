@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>デザインのお届け | TEAMMATE おまかせプラン</title>
+<link rel="stylesheet" href="../assets/base.css">
+<script src="../config.js"></script>
+<style>
+  body { overflow-x: hidden; background: var(--bg) url(../assets/pattern-cream.svg) 0 0 / 76px auto; }
+  body.revealed { background: var(--bg); }
+  header { background: rgba(255,252,242,.92); backdrop-filter: blur(6px); }
+  footer { background: transparent; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 20px 28px; }
+  .plan-tag { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; background: #fff; }
+  main { max-width: 1040px; margin: 0 auto; padding: 0 24px 60px; }
+  .screen { display: none; }
+  .screen.show { display: block; }
+  .center {
+    min-height: calc(100vh - 90px); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center; gap: 26px;
+  }
+  .eyebrow { display: block; color: var(--muted); font-size: 13px; letter-spacing: .08em; margin-bottom: 10px; }
+  h1 { font-size: clamp(22px, 4vw, 32px); line-height: 1.5; }
+
+  /* ---------- パスワード ---------- */
+  .lock-card {
+    background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 32px 28px;
+    width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 14px;
+  }
+  .lock-icon { font-size: 40px; }
+  .lock-card p { color: var(--muted); font-size: 14px; line-height: 1.8; }
+  .pw-wrap { position: relative; }
+  .pw-wrap input { padding-right: 52px; text-align: center; letter-spacing: .08em; font-size: 17px; }
+  .pw-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); padding: 6px 10px; font-size: 18px; }
+  .err { color: #b3261e; font-size: 13px; min-height: 1em; }
+  .shake { animation: shake .4s; }
+  @keyframes shake { 20%,60% { transform: translateX(-8px); } 40%,80% { transform: translateX(8px); } }
+
+  /* ---------- ギフト ---------- */
+  .gift {
+    position: relative; width: 220px; height: 220px; cursor: pointer; border: none; background: none;
+    animation: wobble 2.4s ease-in-out infinite; -webkit-tap-highlight-color: transparent;
+  }
+  .gift:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 10px; border-radius: 12px; }
+  .gift .body {
+    position: absolute; bottom: 0; left: 20px; width: 180px; height: 140px; background: var(--box) url(../assets/pattern-navy.svg) 0 0 / 60px auto;
+    border-radius: 6px 6px 12px 12px; box-shadow: inset 0 -14px 0 rgba(10,30,55,.55), 0 18px 30px -12px rgba(15,42,75,.5); z-index: 3;
+  }
+  .gift .body::before, .gift .lid::before {
+    content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 28px; transform: translateX(-50%); background: var(--ribbon);
+  }
+  .gift .lid {
+    position: absolute; bottom: 132px; left: 8px; width: 204px; height: 44px; background: var(--box) url(../assets/pattern-navy.svg) 0 0 / 60px auto; border-radius: 8px;
+    box-shadow: inset 0 -8px 0 rgba(10,30,55,.55); transition: transform .7s cubic-bezier(.3,1.6,.5,1), opacity .5s .3s; z-index: 4;
+  }
+  .gift .bow { position: absolute; left: 50%; top: -34px; transform: translateX(-50%); width: 90px; height: 40px; }
+  .gift .bow::before, .gift .bow::after {
+    content: ""; position: absolute; top: 4px; width: 42px; height: 32px; border: 9px solid var(--ribbon);
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  }
+  .gift .bow::before { left: 0; transform: rotate(-18deg); }
+  .gift .bow::after { right: 0; transform: rotate(18deg); }
+  .gift .knot { position: absolute; left: 50%; top: 16px; width: 22px; height: 22px; transform: translateX(-50%); background: var(--ribbon); border-radius: 6px; }
+  .gift .glow {
+    position: absolute; left: 50%; bottom: 110px; width: 10px; height: 10px; transform: translateX(-50%); border-radius: 50%;
+    background: radial-gradient(circle, #fff7c2 0%, rgba(255,230,120,.6) 40%, transparent 70%); opacity: 0; transition: all .8s ease-out; z-index: 1;
+  }
+  .gift .peek { /* 箱から飛び出すチラシ */
+    position: absolute; left: 50%; bottom: 40px; width: 96px; aspect-ratio: 210 / 297; transform: translateX(-50%);
+    background: #fff center / cover no-repeat; border-radius: 3px; box-shadow: 0 6px 16px rgba(0,0,0,.25);
+    z-index: 2; opacity: 0; transition: transform .9s cubic-bezier(.2,1.2,.4,1) .15s, opacity .2s .15s;
+  }
+  .gift.open { animation: none; cursor: default; }
+  .gift.open .lid { transform: translate(-30px, -120px) rotate(-28deg); opacity: 0; }
+  .gift.open .glow { width: 420px; height: 420px; opacity: 1; bottom: -40px; }
+  .gift.open .peek { opacity: 1; transform: translate(-50%, -150px) rotate(-6deg) scale(1.25); }
+  @keyframes wobble { 0%,70%,100% { transform: rotate(0); } 75% { transform: rotate(-4deg); } 80% { transform: rotate(4deg); } 85% { transform: rotate(-3deg); } 90% { transform: rotate(2deg); } }
+  .hint { color: var(--muted); font-size: 14px; }
+  .hint b { color: var(--navy); }
+
+  .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 50; overflow: hidden; }
+  .confetti i { position: absolute; top: -20px; width: 9px; height: 14px; border-radius: 2px; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translate(var(--dx), 110vh) rotate(var(--rot)); opacity: .9; } }
+
+  /* ---------- 3D チラシ ---------- */
+  .reveal-head { text-align: center; margin: 8px 0 8px; }
+  .reveal-head h2 { font-size: clamp(22px, 3.6vw, 30px); margin-bottom: 8px; }
+  .reveal-head p { color: var(--muted); font-size: 14px; }
+  .stage3d {
+    position: relative; height: min(78vh, 720px); min-height: 460px;
+    perspective: 1800px; display: grid; place-items: center;
+    touch-action: pan-y; user-select: none; /* 縦スワイプはページスクロール、横で回転 */ -webkit-user-select: none; cursor: grab;
+  }
+  .stage3d:active { cursor: grabbing; }
+  .stage3d::after { /* 床の影 */
+    content: ""; position: absolute; bottom: 4%; left: 50%; width: min(52vw, 300px); height: 34px;
+    transform: translateX(-50%) scaleX(var(--shadow, 1)); border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(60,40,20,.28), transparent); pointer-events: none;
+  }
+  .rise { animation: rise 1.4s cubic-bezier(.2,1,.3,1) both; }
+  @keyframes rise { from { transform: translateY(45vh) scale(.25); opacity: 0; } 30% { opacity: 1; } to { transform: none; } }
+  .flyer {
+    position: relative; height: min(64vh, 600px); max-width: 82vw; aspect-ratio: 210 / 297;
+    transform-style: preserve-3d; will-change: transform;
+  }
+  .face {
+    position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    background: #fff center / cover no-repeat; border-radius: 3px;
+    box-shadow: 0 30px 60px -20px rgba(60,40,20,.45), 0 0 0 1px rgba(0,0,0,.05);
+    overflow: hidden;
+  }
+  .face::after { /* 光沢 */
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(calc(110deg + var(--gloss, 0deg)), rgba(255,255,255,0) 30%, rgba(255,255,255,.35) 48%, rgba(255,255,255,0) 62%);
+    mix-blend-mode: soft-light;
+  }
+  .face.back { transform: rotateY(180deg); }
+  .face.back.blank { display: grid; place-items: center; background: var(--cream) url(../assets/pattern-cream.svg) 0 0 / 120px auto; }
+  .face.back.blank .mark { background: #fff; padding: 22px 28px; border-radius: 14px; }
+  .face.back.blank .mark img { width: 64px; display: block; margin: 0 auto 6px; }
+  .face.back.blank .mark { text-align: center; color: var(--muted); font-size: 13px; line-height: 2; }
+  .face.back.blank .mark .logo { font-size: 20px; color: var(--ink); }
+  .edge { /* 紙の厚み */
+    position: absolute; top: 0; bottom: 0; width: 2px; background: #e8e2da; left: 50%; margin-left: -1px;
+  }
+  .controls { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 6px 0 4px; }
+  .chip-btn {
+    border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 8px 16px; font-size: 13px;
+    font-weight: 700; cursor: pointer; font-family: inherit; color: var(--ink); transition: all .15s;
+  }
+  .chip-btn:hover { border-color: var(--ink); }
+  .chip-btn[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .drag-hint { text-align: center; color: var(--muted); font-size: 12px; margin-bottom: 30px; }
+
+  .letter {
+    background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 24px 28px;
+    margin: 0 auto 28px; max-width: 680px; line-height: 1.9; font-size: 15px;
+  }
+  .letter .from { display: flex; align-items: center; gap: 12px; margin-top: 16px; }
+  .avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--yellow); display: grid; place-items: center; color: var(--navy); font-weight: 800; }
+  .from small { display: block; color: var(--muted); font-size: 12px; }
+
+  .downloads {
+    max-width: 680px; margin: 0 auto 48px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px;
+  }
+  .downloads h3 { font-size: 16px; margin-bottom: 14px; }
+  .dl-list { display: flex; flex-direction: column; gap: 10px; }
+  .dl-item { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; }
+  .dl-item .ico { width: 40px; height: 40px; border-radius: 10px; background: var(--cream); display: grid; place-items: center; font-size: 18px; flex: none; }
+  .dl-item .txt { flex: 1; min-width: 0; }
+  .dl-item .txt b { display: block; font-size: 14px; }
+  .dl-item .txt small { color: var(--muted); font-size: 12px; }
+
+  .tip { background: linear-gradient(135deg, #fff 0%, var(--cream) 100%); border: 1px solid var(--line); border-radius: 24px; padding: 36px 28px; text-align: center; max-width: 680px; margin: 0 auto; }
+  .tip h3 { font-size: 22px; margin-bottom: 8px; }
+  .tip > div > p { color: var(--muted); font-size: 14px; line-height: 1.8; margin-bottom: 24px; }
+  .plan-note { display: inline-block; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+  .plan-note b { color: var(--navy); }
+  .amounts { display: grid; grid-template-columns: repeat(var(--cols, 5), 1fr); gap: 10px; margin-bottom: 14px; }
+  .amount { border: 1.5px solid var(--line); background: #fff; border-radius: 14px; padding: 14px 6px; cursor: pointer; font-family: inherit; color: var(--ink); transition: all .15s; }
+  .amount b { font-size: 20px; display: block; color: var(--navy); letter-spacing: .02em; }
+  .amount small { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; }
+  .amount.alt b { font-size: 15px; padding: 3px 0 2px; }
+  .amount.none { background: transparent; border-style: dashed; }
+  .amount[aria-pressed="true"] { border-color: var(--navy); background: var(--cream); box-shadow: 0 0 0 3px rgba(23,60,104,.15); }
+  .custom { display: none; margin-bottom: 14px; }
+  .custom.show { display: block; }
+  .tip textarea { resize: vertical; min-height: 80px; margin-bottom: 16px; }
+  .tip .btn-accent { width: 100%; padding: 16px; font-size: 16px; }
+  .secure { margin-top: 12px; font-size: 12px; color: var(--muted); }
+  .thanks { display: none; padding: 12px 0; }
+  .thanks.show { display: block; animation: pop .5s cubic-bezier(.2,1.6,.4,1); }
+  .thanks .big { font-size: 52px; margin-bottom: 8px; }
+  .thanks p { color: var(--muted); font-size: 14px; margin-top: 8px; line-height: 1.8; }
+  @keyframes pop { from { transform: scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
+  .expire-note { text-align: center; color: var(--muted); font-size: 12px; margin-top: 28px; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 32px 0 24px; }
+
+  .lightbox { position: fixed; inset: 0; background: rgba(20,16,14,.9); display: none; align-items: center; justify-content: center; z-index: 60; padding: 24px; cursor: zoom-out; }
+  .lightbox.show { display: flex; }
+  .lightbox img { max-width: 100%; max-height: 100%; border-radius: 4px; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+
+  @media (max-width: 560px) { .tip { padding: 28px 18px; } .amounts { grid-template-columns: repeat(6, 1fr); } .amounts .amount { grid-column: span 2; } .amounts .amount.alt { grid-column: span 3; } .stage3d { min-height: 420px; } }
+  @media (prefers-reduced-motion: reduce) { .gift, .rise, .confetti i { animation: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><img src="../assets/logo.svg" alt="">TEAMMATE</div>
+  <div class="plan-tag">デザインおまかせプラン</div>
+</header>
+
+<main>
+  <!-- 読み込み中 -->
+  <section class="screen show" id="sLoading"><div class="center"><p class="hint">読み込み中…</p></div></section>
+
+  <!-- パスワード -->
+  <section class="screen" id="sLock">
+    <div class="center">
+      <form class="lock-card" id="lockForm" autocomplete="off">
+        <div class="lock-icon">🔐</div>
+        <div>
+          <span class="eyebrow" id="lockCode"></span>
+          <h1 style="font-size:20px" id="lockTitle"></h1>
+        </div>
+        <p>納品時にお送りしたパスワードを入力してください。</p>
+        <div class="pw-wrap">
+          <input type="password" id="pw" placeholder="パスワード" required autocomplete="current-password" aria-label="パスワード">
+          <button type="button" class="btn pw-toggle" id="pwToggle" aria-label="パスワードを表示">👁</button>
+        </div>
+        <div class="err" id="pwErr" role="alert"></div>
+        <button class="btn btn-primary" type="submit" id="pwBtn">開く</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- 期限切れ / エラー -->
+  <section class="screen" id="sMsg">
+    <div class="center">
+      <div style="font-size:48px" id="msgIcon">⌛</div>
+      <h1 style="font-size:22px" id="msgTitle"></h1>
+      <p class="hint" id="msgText"></p>
+    </div>
+  </section>
+
+  <!-- ギフト -->
+  <section class="screen" id="sGift">
+    <div class="center">
+      <div>
+        <span class="eyebrow" id="giftCode"></span>
+        <h1 id="giftTitle"></h1>
+      </div>
+      <button class="gift" id="gift" aria-label="プレゼントボックスを開ける">
+        <div class="glow"></div>
+        <div class="peek" id="peek"></div>
+        <div class="lid"><div class="bow"></div><div class="knot"></div></div>
+        <div class="body"></div>
+      </button>
+      <p class="hint" id="hint"><b>タップ</b>してプレゼントを開けてください</p>
+    </div>
+  </section>
+
+  <!-- 納品物 -->
+  <section class="screen" id="sReveal">
+    <div class="reveal-head">
+      <h2 id="revealTitle"></h2>
+      <p id="revealSub">ドラッグ / スワイプでくるっと回せます</p>
+    </div>
+
+    <div class="stage3d" id="stage3d">
+      <div class="rise" id="riseWrap">
+        <div class="flyer" id="flyer">
+          <div class="face front" id="faceFront"></div>
+          <div class="face back" id="faceBack"></div>
+        </div>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="chip-btn" data-view="front">表面</button>
+      <button class="chip-btn" data-view="back">裏面</button>
+      <button class="chip-btn" id="autoBtn" aria-pressed="true">⟳ 自動回転</button>
+      <button class="chip-btn" id="zoomBtn">🔍 拡大</button>
+    </div>
+    <p class="drag-hint">ダブルクリックで拡大表示</p>
+
+    <div class="letter" id="letter"></div>
+
+    <div class="downloads">
+      <h3>ダウンロード</h3>
+      <div class="dl-list" id="dlList"></div>
+    </div>
+
+    <div class="tip" id="tip">
+      <div id="tipForm">
+        <h3>デザイナーにチップを贈る ☕</h3>
+        <p>気に入っていただけたら、感謝の気持ちを届けませんか？<br>チップは全額デザイナーに還元されます。</p>
+        <div class="plan-note" id="planNote"></div>
+        <div class="amounts" id="amounts"></div>
+        <div class="custom" id="custom">
+          <input type="number" id="customAmount" min="100" step="100" placeholder="金額を入力" inputmode="numeric">
+        </div>
+        <textarea id="tipMessage" placeholder="ひとことメッセージ（任意）" maxlength="500"></textarea>
+        <button class="btn btn-accent" id="sendTip" disabled>金額を選んでください</button>
+        <p class="secure">🔒 お支払いは安全な決済ページで行われます</p>
+      </div>
+      <div class="thanks" id="thanks">
+        <div class="big">🎉</div>
+        <h3>ありがとうございます！</h3>
+        <p id="thanksText"></p>
+      </div>
+    </div>
+    <p class="expire-note" id="expireNote"></p>
+  </section>
+
+  <footer>© TEAMMATE — Design Omakase Plan</footer>
+</main>
+
+<div class="confetti" id="confetti"></div>
+<div class="lightbox" id="lightbox"><img alt=""></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const yen = (n) => "¥" + Number(n).toLocaleString("ja-JP");
+const params = new URLSearchParams(location.search);
+const slug = (params.get("id") || "").replace(/[^A-Za-z0-9_-]/g, "");
+const TOKEN_KEY = "tm:dv:" + slug;
+const api = (p, opt = {}) => fetch(`${TM_CONFIG.apiUrl}/d/${slug}/${p}`, {
+  ...opt,
+  headers: { ...(opt.body ? { "Content-Type": "application/json" } : {}), "X-TM-Token": localStorage.getItem(TOKEN_KEY) || "" },
+});
+let D = null, TIPS = [], FILES = {};
+
+function show(id) {
+  document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("show", s.id === id));
+  window.scrollTo({ top: 0 });
+}
+function toast(msg, err) {
+  const t = $("#toast");
+  t.textContent = msg; t.classList.toggle("error", !!err); t.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2600);
+}
+function confetti() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const box = $("#confetti");
+  const colors = ["#173C68", "#F4D35E", "#FAF0C9", "#173C68", "#F4D35E", "#9fb6d3"];
+  for (let i = 0; i < 120; i++) {
+    const p = document.createElement("i");
+    p.style.left = Math.random() * 100 + "vw";
+    p.style.background = colors[i % colors.length];
+    p.style.setProperty("--dx", (Math.random() * 200 - 100) + "px");
+    p.style.setProperty("--rot", (Math.random() * 1080 - 540) + "deg");
+    p.style.animationDuration = 2.2 + Math.random() * 2 + "s";
+    p.style.animationDelay = Math.random() * .5 + "s";
+    if (Math.random() > .5) p.style.borderRadius = "50%";
+    box.appendChild(p);
+  }
+  setTimeout(() => (box.innerHTML = ""), 5000);
+}
+function showMsg(icon, title, text) {
+  $("#msgIcon").textContent = icon; $("#msgTitle").textContent = title; $("#msgText").textContent = text;
+  show("sMsg");
+}
+
+// ---------- 起動 ----------
+async function boot() {
+  if (!slug) return showMsg("🔍", "ページが見つかりません", "URLをご確認ください。");
+  let res;
+  try { res = await api("status"); } catch { return showMsg("📡", "通信エラー", "時間をおいて再度お試しください。"); }
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 404) return showMsg("🔍", "ページが見つかりません", "URLをご確認ください。");
+  if (res.status === 410) return showMsg("⌛", "公開期限が終了しました", "再公開をご希望の場合は担当者までご連絡ください。");
+  if (res.status === 401) {
+    $("#lockCode").textContent = data.code ? `DELIVERY No. ${data.code}` : "";
+    $("#lockTitle").textContent = `${data.clientName} 様`;
+    show("sLock");
+    setTimeout(() => $("#pw").focus(), 50);
+    return;
+  }
+  if (!res.ok) return showMsg("⚠️", "エラーが発生しました", "時間をおいて再度お試しください。");
+  D = data.delivery; TIPS = data.tips; FILES = data.files || {};
+  setup();
+  if (params.get("tip")) { openGift(true); return; }
+  if (sessionStorage.getItem("opened:" + slug)) { openGift(true); return; }
+  show("sGift");
+}
+
+// ---------- パスワード ----------
+$("#pwToggle").onclick = () => {
+  const i = $("#pw"); i.type = i.type === "password" ? "text" : "password";
+};
+$("#lockForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = $("#pwBtn"); btn.disabled = true; $("#pwErr").textContent = "";
+  try {
+    const r = await api("login", { method: "POST", body: JSON.stringify({ password: $("#pw").value }) });
+    if (r.ok) { localStorage.setItem(TOKEN_KEY, (await r.json()).token); return boot(); }
+    const card = $("#lockForm"); card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
+    $("#pwErr").textContent = r.status === 429 ? "試行回数が多すぎます。10分ほどおいてお試しください。"
+      : r.status === 410 ? "公開期限が終了しています。" : "パスワードが違います。";
+  } catch { $("#pwErr").textContent = "通信エラーが発生しました。"; }
+  finally { btn.disabled = false; }
+};
+
+// ---------- 画面の組み立て ----------
+const fileUrl = (k) => FILES[k] || "";
+async function download(k, btn) {
+  btn.disabled = true;
+  try {
+    const r = await api("download/" + k, { method: "POST" });
+    const { url } = await r.json();
+    if (!r.ok || !url) throw 0;
+    location.href = url;
+  } catch { toast("ダウンロードできませんでした。ページを再読み込みしてお試しください。", true); }
+  finally { setTimeout(() => (btn.disabled = false), 1500); }
+}
+function setup() {
+  $("#giftCode").textContent = `DELIVERY No. ${D.code}`;
+  $("#giftTitle").innerHTML = `${esc(D.clientName)} 様<br>デザインが届きました 🎁`;
+  $("#revealTitle").textContent = `${D.title} をお届けします`;
+  if (D.hasFront) {
+    $("#peek").style.backgroundImage = `url("${fileUrl("front")}")`;
+    $("#faceFront").style.backgroundImage = `url("${fileUrl("front")}")`;
+  } else {
+    $("#faceFront").innerHTML = `<div style="display:grid;place-items:center;height:100%;color:var(--muted);font-size:13px">準備中</div>`;
+  }
+  if (D.hasBack) {
+    $("#faceBack").style.backgroundImage = `url("${fileUrl("back")}")`;
+  } else {
+    $("#faceBack").classList.add("blank");
+    $("#faceBack").innerHTML = `<div class="mark"><img src="../assets/logo.svg" alt=""><div class="logo">TEAMMATE</div><br>Design Omakase Plan</div>`;
+    document.querySelector('[data-view="back"]').style.display = "none";
+  }
+  $("#letter").innerHTML = D.message || D.designerName ? `
+    <div>${esc(D.message).replace(/\n/g, "<br>")}</div>
+    ${D.designerName ? `<div class="from"><div class="avatar">${esc(D.designerName.slice(0, 1))}</div><div>${esc(D.designerName)}<small>Designer</small></div></div>` : ""}` : "";
+  if (!D.message && !D.designerName) $("#letter").style.display = "none";
+
+  const dl = [];
+  if (D.hasPdf) dl.push({ k: "pdf", ico: "📄", name: "印刷用データ（PDF）", sub: "入稿・印刷にご利用ください" });
+  if (D.hasFront) dl.push({ k: "front", ico: "🖼", name: "表面（画像）", sub: "Web・SNS 掲載用" });
+  if (D.hasBack) dl.push({ k: "back", ico: "🖼", name: "裏面（画像）", sub: "Web・SNS 掲載用" });
+  $("#dlList").innerHTML = dl.length ? dl.map((x) => `
+    <div class="dl-item"><div class="ico">${x.ico}</div>
+      <div class="txt"><b>${x.name}</b><small>${x.sub}</small></div>
+      <button class="btn btn-ghost btn-sm" data-dl="${x.k}">⬇ 保存</button></div>`).join("")
+    : `<p class="hint">ファイルは準備中です。</p>`;
+  document.querySelectorAll("[data-dl]").forEach((b) => (b.onclick = () => download(b.dataset.dl, b)));
+  if (D.expiresAt) {
+    const [y, m, d] = D.expiresAt.split("-");
+    $("#expireNote").textContent = `このページは ${y}年${Number(m)}月${Number(d)}日 まで閲覧できます。お早めに保存してください。`;
+  }
+  setupTips();
+}
+
+// ---------- 開封 ----------
+let opened = false;
+$("#gift").onclick = () => {
+  if (opened) return;
+  opened = true;
+  $("#gift").classList.add("open");
+  $("#hint").textContent = "";
+  confetti();
+  api("opened", { method: "POST" }).catch(() => {});
+  sessionStorage.setItem("opened:" + slug, "1");
+  setTimeout(() => openGift(false), 1100);
+};
+function openGift(skip) {
+  opened = true;
+  document.body.classList.add("revealed");
+  show("sReveal");
+  if (skip) { $("#riseWrap").classList.remove("rise"); }
+  startFlyer(skip);
+  if (params.get("tip")) afterPayment();
+}
+
+// ---------- 3D 回転 ----------
+const flyer = $("#flyer"), stage = $("#stage3d");
+let rotY = 0, rotX = 0, velY = 0, velX = 0, dragging = false, auto = true, target = null, lastX = 0, lastY = 0, idleSince = 0;
+function render() {
+  flyer.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+  const ny = ((rotY % 360) + 360) % 360;
+  stage.style.setProperty("--shadow", (0.35 + 0.65 * Math.abs(Math.cos(ny * Math.PI / 180))).toFixed(3));
+  flyer.style.setProperty("--gloss", (rotY * 0.6) + "deg");
+  document.querySelectorAll(".face").forEach((f) => f.style.setProperty("--gloss", (rotY * 0.6 + rotX) + "deg"));
+}
+function loop() {
+  if (target !== null) {
+    const diff = target - rotY;
+    rotY += diff * 0.12; rotX += (0 - rotX) * 0.12;
+    if (Math.abs(diff) < 0.2) { rotY = target; target = null; }
+  } else if (!dragging) {
+    rotY += velY; rotX += velX;
+    velY *= 0.95; velX *= 0.9;
+    rotX += (0 - rotX) * 0.04;
+    if (auto && Math.abs(velY) < 0.3 && performance.now() - idleSince > 1200) {
+      rotY += 0.35; // ゆっくり回転
+      rotX = Math.sin(performance.now() / 1400) * 6;
+    }
+  }
+  render();
+  requestAnimationFrame(loop);
+}
+function startFlyer(skip) {
+  rotY = skip ? 0 : -720; target = 0; idleSince = performance.now() + (skip ? 0 : 1000);
+  requestAnimationFrame(loop);
+}
+stage.addEventListener("pointerdown", (e) => {
+  dragging = true; target = null; velX = velY = 0; lastX = e.clientX; lastY = e.clientY;
+  stage.setPointerCapture(e.pointerId);
+});
+stage.addEventListener("pointermove", (e) => {
+  if (!dragging) return;
+  const dx = e.clientX - lastX, dy = e.clientY - lastY;
+  lastX = e.clientX; lastY = e.clientY;
+  rotY += dx * 0.5; rotX = Math.max(-30, Math.min(30, rotX - dy * 0.3));
+  velY = dx * 0.5; velX = -dy * 0.1;
+});
+const endDrag = () => { if (dragging) { dragging = false; idleSince = performance.now(); } };
+stage.addEventListener("pointerup", endDrag);
+stage.addEventListener("pointercancel", endDrag);
+stage.addEventListener("dblclick", () => openZoom());
+
+function nearest(base) { // base: 0=表, 180=裏
+  const k = Math.round((rotY - base) / 360);
+  return base + k * 360;
+}
+document.querySelectorAll("[data-view]").forEach((b) => b.onclick = () => {
+  setAuto(false);
+  target = nearest(b.dataset.view === "back" ? 180 : 0);
+});
+function setAuto(on) {
+  auto = on; $("#autoBtn").setAttribute("aria-pressed", String(on));
+  idleSince = performance.now();
+}
+$("#autoBtn").onclick = () => setAuto(!auto);
+function currentSide() {
+  const ny = ((rotY % 360) + 360) % 360;
+  return ny > 90 && ny < 270 ? "back" : "front";
+}
+function openZoom() {
+  const side = currentSide() === "back" && D.hasBack ? "back" : "front";
+  if (side === "front" && !D.hasFront) return;
+  const lb = $("#lightbox");
+  lb.querySelector("img").src = fileUrl(side);
+  lb.querySelector("img").alt = side === "back" ? "裏面" : "表面";
+  lb.classList.add("show");
+}
+$("#zoomBtn").onclick = openZoom;
+$("#lightbox").onclick = (e) => e.currentTarget.classList.remove("show");
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") $("#lightbox").classList.remove("show");
+  if (!$("#sReveal").classList.contains("show") || e.target.matches("input,textarea")) return;
+  if (e.key === "ArrowLeft") { setAuto(false); target = (target ?? rotY) - 180; }
+  if (e.key === "ArrowRight") { setAuto(false); target = (target ?? rotY) + 180; }
+});
+
+// ---------- チップ（ご利用プラン料金の◯% / 自由 / なし） ----------
+let selected = null; // 数値(%) | "custom" | "none"
+function setupTips() {
+  const box = $("#amounts");
+  box.innerHTML = "";
+  $("#planNote").innerHTML = `ご利用プラン <b>${yen(TIPS.planPrice)}</b> に対する割合でお選びいただけます`;
+  $("#customAmount").min = TIPS.minCustom;
+  $("#customAmount").placeholder = `金額を入力（${yen(TIPS.minCustom)}〜）`;
+  const items = [
+    ...TIPS.options.map((o) => ({ key: o.rate, html: `<b>${o.rate}%</b><small>${yen(o.amount)}</small>` })),
+    { key: "custom", cls: "alt", html: `<b>自由に</b><small>金額を入力</small>` },
+    { key: "none", cls: "alt none", html: `<b>なし</b><small>今回は贈らない</small>` },
+  ];
+  box.style.setProperty("--cols", items.length);
+  for (const it of items) {
+    const b = document.createElement("button");
+    b.className = "amount " + (it.cls || ""); b.setAttribute("aria-pressed", "false");
+    b.innerHTML = it.html;
+    b.onclick = () => {
+      box.querySelectorAll(".amount").forEach((x) => x.setAttribute("aria-pressed", "false"));
+      b.setAttribute("aria-pressed", "true");
+      selected = it.key;
+      $("#custom").classList.toggle("show", selected === "custom");
+      $("#tipMessage").style.display = selected === "none" ? "none" : "";
+      $("#sendTip").classList.toggle("btn-accent", selected !== "none");
+      $("#sendTip").classList.toggle("btn-ghost", selected === "none");
+      if (selected === "custom") $("#customAmount").focus();
+      updateTipBtn();
+    };
+    box.appendChild(b);
+  }
+  $("#customAmount").oninput = updateTipBtn;
+}
+function tipAmount() {
+  if (selected === null || selected === "none") return 0;
+  if (selected === "custom") return Math.floor(Number($("#customAmount").value) || 0);
+  return TIPS.options.find((o) => o.rate === selected).amount;
+}
+function updateTipBtn() {
+  const btn = $("#sendTip");
+  if (selected === "none") { btn.disabled = false; btn.textContent = "チップなしで完了する"; return; }
+  const amt = tipAmount(), ok = amt >= TIPS.minCustom;
+  btn.disabled = !ok;
+  btn.textContent = ok ? `${yen(amt)} のチップを贈る`
+    : selected === "custom" ? `${yen(TIPS.minCustom)}以上で入力してください` : "金額を選んでください";
+}
+$("#sendTip").onclick = async () => {
+  if (selected === "none") return showNoTip();
+  const btn = $("#sendTip"); btn.disabled = true;
+  try {
+    const r = await api("tip", { method: "POST", body: JSON.stringify({ rate: selected, amount: tipAmount(), message: $("#tipMessage").value.trim() }) });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error);
+    if (data.redirect) {
+      location.href = data.redirect;
+      return;
+    }
+    showThanks(data.amount);
+  } catch {
+    toast("送信できませんでした。時間をおいてお試しください。", true);
+    updateTipBtn();
+  }
+};
+function showNoTip() {
+  $("#tipForm").style.display = "none";
+  $("#thanks .big").textContent = "😊";
+  $("#thanks h3").textContent = "ご利用ありがとうございました！";
+  $("#thanksText").innerHTML = "またのご依頼を心よりお待ちしております。<br>データは公開期限までいつでもダウンロードできます。";
+  $("#thanks").classList.add("show");
+}
+function showThanks(amt) {
+  $("#tipForm").style.display = "none";
+  $("#thanksText").innerHTML = `${amt ? yen(amt) + " のチップを" : "チップを"}${esc(D.designerName || "デザイナー")}にお届けしました。<br>温かいお気持ち、本当にありがとうございます！`;
+  $("#thanks").classList.add("show");
+  confetti();
+}
+async function afterPayment() {
+  const state = params.get("tip"), sessionId = params.get("session_id");
+  history.replaceState(null, "", location.pathname + "?id=" + slug);
+  const scroll = () => setTimeout(() => $("#tip").scrollIntoView({ behavior: "smooth", block: "center" }), 400);
+  if (state !== "success" || !sessionId) { toast("お支払いはキャンセルされました"); return scroll(); }
+  let tip = null;
+  try { tip = (await (await api("tip/confirm", { method: "POST", body: JSON.stringify({ sessionId }) })).json()).tip; } catch {}
+  if (tip && tip.status === "paid") showThanks(tip.amount);
+  else toast("お支払いの確認に時間がかかっています。完了するとデザイナーに届きます。");
+  scroll();
+}
+
+boot();
+</script>
+</body>
+</html>
