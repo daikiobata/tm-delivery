@@ -29,11 +29,11 @@
     background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 32px 28px;
     width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 14px;
   }
-  .lock-icon { font-size: 40px; }
+  .lock-icon { display: flex; justify-content: center; }
   .lock-card p { color: var(--muted); font-size: 14px; line-height: 1.8; }
   .pw-wrap { position: relative; }
-  .pw-wrap input { padding-right: 52px; text-align: center; letter-spacing: .08em; font-size: 17px; }
-  .pw-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); padding: 6px 10px; font-size: 18px; }
+  .pw-wrap input { padding-right: 60px; text-align: center; letter-spacing: .08em; font-size: 17px; }
+  .pw-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); padding: 6px 10px; font-size: 12px; color: var(--muted); }
   .err { color: #b3261e; font-size: 13px; min-height: 1em; }
   .shake { animation: shake .4s; }
   @keyframes shake { 20%,60% { transform: translateX(-8px); } 40%,80% { transform: translateX(8px); } }
@@ -169,7 +169,7 @@
   .downloads h3 { font-size: 16px; margin-bottom: 14px; }
   .dl-list { display: flex; flex-direction: column; gap: 10px; }
   .dl-item { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; }
-  .dl-item .ico { width: 40px; height: 40px; border-radius: 10px; background: var(--cream); display: grid; place-items: center; font-size: 18px; flex: none; }
+  .dl-item .ico { width: 40px; height: 40px; border-radius: 10px; background: var(--cream); display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--navy); flex: none; }
   .dl-item .txt { flex: 1; min-width: 0; }
   .dl-item .txt b { display: block; font-size: 14px; }
   .dl-item .txt small { color: var(--muted); font-size: 12px; }
@@ -221,7 +221,7 @@
   <section class="screen" id="sLock">
     <div class="center">
       <form class="lock-card" id="lockForm" autocomplete="off">
-        <div class="lock-icon">🔐</div>
+        <div class="lock-icon"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#0D3B66" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><path d="M12 15v2"/></svg></div>
         <div>
           <span class="eyebrow" id="lockCode"></span>
           <h1 style="font-size:20px" id="lockTitle"></h1>
@@ -229,7 +229,7 @@
         <p>ご案内メールに記載のパスワードを入力してください。</p>
         <div class="pw-wrap">
           <input type="password" id="pw" placeholder="パスワード" required autocomplete="current-password" aria-label="パスワード">
-          <button type="button" class="btn pw-toggle" id="pwToggle" aria-label="パスワードを表示">👁</button>
+          <button type="button" class="btn pw-toggle" id="pwToggle" aria-label="パスワードを表示">表示</button>
         </div>
         <div class="err" id="pwErr" role="alert"></div>
         <button class="btn btn-primary" type="submit" id="pwBtn">開く</button>
@@ -248,8 +248,8 @@
         <p class="lead">デザインおまかせプランのお申し込み、ありがとうございます。<br>制作を始める前に、前金のお支払いをお願いいたします。</p>
         <div class="pay-sum" id="paySum"></div>
         <div class="notice" id="bankDone" hidden>お振込みのご連絡ありがとうございます。<br>入金を確認しだい、制作を始めます。</div>
-        <button class="btn btn-accent" id="payCard" hidden>💳 クレジットカードで支払う</button>
-        <button class="btn btn-ghost" id="payBank" hidden>🏦 銀行振込で支払う</button>
+        <button class="btn btn-accent" id="payCard" hidden>クレジットカードで支払う</button>
+        <button class="btn btn-ghost" id="payBank" hidden>銀行振込で支払う</button>
         <div class="bank-box" id="bankBox">
           <b>お振込先</b>
           <pre id="bankInfo"></pre>
@@ -257,7 +257,7 @@
           <button class="btn btn-primary" id="bankReported">振込手続きが完了しました</button>
         </div>
         <p class="hint" id="payNone" hidden style="text-align:center">お支払い方法は担当者からご案内いたします。</p>
-        <p class="secure" style="text-align:center">🔒 カードのお支払いは Stripe の安全な決済ページで行われます</p>
+        <p class="secure" style="text-align:center">カードのお支払いは Stripe の安全な決済ページで行われます</p>
       </div>
     </div>
   </section>
@@ -265,7 +265,7 @@
   <!-- 制作中 -->
   <section class="screen" id="sMaking">
     <div class="center">
-      <div class="making-icon">✏️</div>
+      <div class="making-icon"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#0D3B66" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4z"/><path d="M14 7l3 3"/></svg></div>
       <div>
         <span class="eyebrow" id="makingCode"></span>
         <h1 id="makingTitle"></h1>
@@ -277,7 +277,7 @@
   <!-- 期限切れ / エラー -->
   <section class="screen" id="sMsg">
     <div class="center">
-      <div style="font-size:48px" id="msgIcon">⌛</div>
+      <div id="msgIcon"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#0D3B66" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16.5v.01"/></svg></div>
       <h1 style="font-size:22px" id="msgTitle"></h1>
       <p class="hint" id="msgText"></p>
     </div>
@@ -319,7 +319,7 @@
       <button class="chip-btn" data-view="front">表面</button>
       <button class="chip-btn" data-view="back">裏面</button>
       <button class="chip-btn" id="autoBtn" aria-pressed="true">⟳ 自動回転</button>
-      <button class="chip-btn" id="zoomBtn">🔍 拡大</button>
+      <button class="chip-btn" id="zoomBtn">拡大</button>
     </div>
     <p class="drag-hint">ダブルクリックで拡大表示</p>
 
@@ -332,7 +332,7 @@
 
     <div class="tip" id="tip">
       <div id="tipForm">
-        <h3>デザイナーにチップを贈る ☕</h3>
+        <h3>デザイナーにチップを贈る</h3>
         <p>気に入っていただけたら、感謝の気持ちを届けませんか？<br>いただいたチップは、デザイナーの励みになります。</p>
         <div class="plan-note" id="planNote"></div>
         <div class="amounts" id="amounts"></div>
@@ -341,10 +341,10 @@
         </div>
         <textarea id="tipMessage" placeholder="ひとことメッセージ（任意）" maxlength="500"></textarea>
         <button class="btn btn-accent" id="sendTip" disabled>金額を選んでください</button>
-        <p class="secure">🔒 お支払いは安全な決済ページで行われます</p>
+        <p class="secure">お支払いは安全な決済ページで行われます</p>
       </div>
       <div class="thanks" id="thanks">
-        <div class="big">🎉</div>
+        <div class="big"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#0D3B66" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/></svg></div>
         <h3>ありがとうございます！</h3>
         <p id="thanksText"></p>
       </div>
@@ -399,17 +399,17 @@ function confetti() {
   setTimeout(() => (box.innerHTML = ""), 5000);
 }
 function showMsg(icon, title, text) {
-  $("#msgIcon").textContent = icon; $("#msgTitle").textContent = title; $("#msgText").textContent = text;
+  $("#msgTitle").textContent = title; $("#msgText").textContent = text;
   show("sMsg");
 }
 
 // ---------- 起動 ----------
 async function boot() {
-  if (!slug) return showMsg("🔍", "ページが見つかりません", "URLをご確認ください。");
+  if (!slug) return showMsg("", "ページが見つかりません", "URLをご確認ください。");
   let res;
-  try { res = await api("status"); } catch { return showMsg("📡", "通信エラー", "時間をおいて再度お試しください。"); }
+  try { res = await api("status"); } catch { return showMsg("", "通信エラー", "時間をおいて再度お試しください。"); }
   const data = await res.json().catch(() => ({}));
-  if (res.status === 404) return showMsg("🔍", "ページが見つかりません", "URLをご確認ください。");
+  if (res.status === 404) return showMsg("", "ページが見つかりません", "URLをご確認ください。");
   if (res.status === 410) return showMsg("⌛", "公開期限が終了しました", "再公開をご希望の場合は担当者までご連絡ください。");
   if (res.status === 401) {
     $("#lockCode").textContent = data.code ? `DELIVERY No. ${data.code}` : "";
@@ -418,7 +418,7 @@ async function boot() {
     setTimeout(() => $("#pw").focus(), 50);
     return;
   }
-  if (!res.ok) return showMsg("⚠️", "エラーが発生しました", "時間をおいて再度お試しください。");
+  if (!res.ok) return showMsg("", "エラーが発生しました", "時間をおいて再度お試しください。");
   if (data.stage === "pay") return showPay(data);
   if (data.stage === "making") return showMaking(data);
   D = data.delivery; TIPS = data.tips; FILES = data.files || {};
@@ -474,7 +474,7 @@ function showMaking(data) {
   const d = data.delivery;
   $("#makingCode").textContent = `ORDER No. ${d.code}`;
   $("#makingTitle").innerHTML = `${esc(d.clientName)} 様<br>お支払いありがとうございました`;
-  $("#makingText").innerHTML = `ただいま${d.designerName ? `、${esc(d.designerName)}が` : ""}デザインを制作しています。<br>完成しましたらご連絡いたします。<br>このページで、デザインをお届けします 🎁`;
+  $("#makingText").innerHTML = `ただいま${d.designerName ? `、${esc(d.designerName)}が` : ""}デザインを制作しています。<br>完成しましたらご連絡いたします。<br>このページで、デザインをお届けします。`;
   show("sMaking");
 }
 // カード決済から戻ってきた時：入金を確認してから画面を出す
@@ -496,6 +496,7 @@ async function afterPrepay() {
 // ---------- パスワード ----------
 $("#pwToggle").onclick = () => {
   const i = $("#pw"); i.type = i.type === "password" ? "text" : "password";
+  $("#pwToggle").textContent = i.type === "password" ? "表示" : "隠す";
 };
 $("#lockForm").onsubmit = async (e) => {
   e.preventDefault();
@@ -524,7 +525,7 @@ async function download(k, btn) {
 }
 function setup() {
   $("#giftCode").textContent = `DELIVERY No. ${D.code}`;
-  $("#giftTitle").innerHTML = `${esc(D.clientName)} 様<br>デザインが届きました 🎁`;
+  $("#giftTitle").innerHTML = `${esc(D.clientName)} 様<br>デザインが届きました`;
   $("#revealTitle").textContent = `${D.title} をお届けします`;
   if (D.hasFront) {
     $("#peek").style.backgroundImage = `url("${fileUrl("front")}")`;
@@ -545,13 +546,13 @@ function setup() {
   if (!D.message && !D.designerName) $("#letter").style.display = "none";
 
   const dl = [];
-  if (D.hasPdf) dl.push({ k: "pdf", ico: "📄", name: "印刷用データ（PDF）", sub: "入稿・印刷にご利用ください" });
-  if (D.hasFront) dl.push({ k: "front", ico: "🖼", name: "表面（画像）", sub: "Web・SNS 掲載用" });
-  if (D.hasBack) dl.push({ k: "back", ico: "🖼", name: "裏面（画像）", sub: "Web・SNS 掲載用" });
+  if (D.hasPdf) dl.push({ k: "pdf", ico: "PDF", name: "印刷用データ（PDF）", sub: "入稿・印刷にご利用ください" });
+  if (D.hasFront) dl.push({ k: "front", ico: "画像", name: "表面（画像）", sub: "Web・SNS 掲載用" });
+  if (D.hasBack) dl.push({ k: "back", ico: "画像", name: "裏面（画像）", sub: "Web・SNS 掲載用" });
   $("#dlList").innerHTML = dl.length ? dl.map((x) => `
     <div class="dl-item"><div class="ico">${x.ico}</div>
       <div class="txt"><b>${x.name}</b><small>${x.sub}</small></div>
-      <button class="btn btn-ghost btn-sm" data-dl="${x.k}">⬇ 保存</button></div>`).join("")
+      <button class="btn btn-ghost btn-sm" data-dl="${x.k}">保存</button></div>`).join("")
     : `<p class="hint">ファイルは準備中です。</p>`;
   document.querySelectorAll("[data-dl]").forEach((b) => (b.onclick = () => download(b.dataset.dl, b)));
   if (D.expiresAt) {
@@ -728,7 +729,6 @@ $("#sendTip").onclick = async () => {
 };
 function showNoTip() {
   $("#tipForm").style.display = "none";
-  $("#thanks .big").textContent = "😊";
   $("#thanks h3").textContent = "ご利用ありがとうございました！";
   $("#thanksText").innerHTML = "またのご依頼を心よりお待ちしております。<br>データは公開期限までいつでもダウンロードできます。";
   $("#thanks").classList.add("show");
