@@ -38,6 +38,27 @@
   .shake { animation: shake .4s; }
   @keyframes shake { 20%,60% { transform: translateX(-8px); } 40%,80% { transform: translateX(8px); } }
 
+  [hidden] { display: none !important; }
+  /* ---------- 前金のお支払い / 制作中 ---------- */
+  .pay-card {
+    background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 30px 26px;
+    width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 16px; text-align: left;
+  }
+  .pay-card h1 { font-size: 21px; text-align: center; }
+  .pay-card .lead { color: var(--muted); font-size: 14px; line-height: 1.8; text-align: center; }
+  .pay-sum { border: 1px solid var(--line); border-radius: 14px; padding: 4px 16px; }
+  .pay-sum div { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .pay-sum div:last-child { border-bottom: none; }
+  .pay-sum span { color: var(--muted); }
+  .pay-sum .total b { font-size: 22px; color: var(--navy); }
+  .pay-card .btn { width: 100%; padding: 15px; font-size: 16px; }
+  .bank-box { display: none; background: var(--cream); border: 1.5px solid var(--yellow); border-radius: 14px; padding: 16px; font-size: 14px; line-height: 1.9; }
+  .bank-box.show { display: block; }
+  .bank-box pre { white-space: pre-wrap; font-family: inherit; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 8px 0 10px; font-size: 15px; }
+  .bank-box small { display: block; color: var(--muted); font-size: 12px; line-height: 1.7; margin-bottom: 12px; }
+  .notice { background: #e8f4ec; color: #1e6b3a; border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.8; text-align: center; }
+  .making-icon { font-size: 54px; animation: wobble 2.4s ease-in-out infinite; }
+
   /* ---------- ギフト ---------- */
   .gift {
     position: relative; width: 220px; height: 220px; cursor: pointer; border: none; background: none;
@@ -205,7 +226,7 @@
           <span class="eyebrow" id="lockCode"></span>
           <h1 style="font-size:20px" id="lockTitle"></h1>
         </div>
-        <p>納品時にお送りしたパスワードを入力してください。</p>
+        <p>ご案内メールに記載のパスワードを入力してください。</p>
         <div class="pw-wrap">
           <input type="password" id="pw" placeholder="パスワード" required autocomplete="current-password" aria-label="パスワード">
           <button type="button" class="btn pw-toggle" id="pwToggle" aria-label="パスワードを表示">👁</button>
@@ -213,6 +234,43 @@
         <div class="err" id="pwErr" role="alert"></div>
         <button class="btn btn-primary" type="submit" id="pwBtn">開く</button>
       </form>
+    </div>
+  </section>
+
+  <!-- 前金のお支払い -->
+  <section class="screen" id="sPay">
+    <div class="center">
+      <div class="pay-card">
+        <div style="text-align:center">
+          <span class="eyebrow" id="payCode"></span>
+          <h1 id="payTitle"></h1>
+        </div>
+        <p class="lead">デザインおまかせプランのお申し込み、ありがとうございます。<br>制作を始める前に、前金のお支払いをお願いいたします。</p>
+        <div class="pay-sum" id="paySum"></div>
+        <div class="notice" id="bankDone" hidden>お振込みのご連絡ありがとうございます。<br>入金を確認しだい、制作を始めます。</div>
+        <button class="btn btn-accent" id="payCard" hidden>💳 クレジットカードで支払う</button>
+        <button class="btn btn-ghost" id="payBank" hidden>🏦 銀行振込で支払う</button>
+        <div class="bank-box" id="bankBox">
+          <b>お振込先</b>
+          <pre id="bankInfo"></pre>
+          <small id="bankNote"></small>
+          <button class="btn btn-primary" id="bankReported">振込手続きが完了しました</button>
+        </div>
+        <p class="hint" id="payNone" hidden style="text-align:center">お支払い方法は担当者からご案内いたします。</p>
+        <p class="secure" style="text-align:center">🔒 カードのお支払いは Stripe の安全な決済ページで行われます</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 制作中 -->
+  <section class="screen" id="sMaking">
+    <div class="center">
+      <div class="making-icon">✏️</div>
+      <div>
+        <span class="eyebrow" id="makingCode"></span>
+        <h1 id="makingTitle"></h1>
+      </div>
+      <p class="hint" id="makingText" style="line-height:1.9"></p>
     </div>
   </section>
 
@@ -361,11 +419,78 @@ async function boot() {
     return;
   }
   if (!res.ok) return showMsg("⚠️", "エラーが発生しました", "時間をおいて再度お試しください。");
+  if (data.stage === "pay") return showPay(data);
+  if (data.stage === "making") return showMaking(data);
   D = data.delivery; TIPS = data.tips; FILES = data.files || {};
   setup();
   if (params.get("tip")) { openGift(true); return; }
   if (sessionStorage.getItem("opened:" + slug)) { openGift(true); return; }
   show("sGift");
+}
+
+// ---------- 前金のお支払い ----------
+const fmtJpDate = (s) => { const [y, m, d] = s.split("-"); return `${y}年${Number(m)}月${Number(d)}日`; };
+function showPay(data) {
+  const d = data.delivery, p = data.pay;
+  $("#payCode").textContent = `ORDER No. ${d.code}`;
+  $("#payTitle").textContent = `${d.clientName} 様`;
+  $("#paySum").innerHTML = `
+    <div><span>ご注文内容</span><b>デザインおまかせプラン</b></div>
+    <div><span>制作物</span><b>${esc(d.title)}</b></div>
+    ${d.designerName ? `<div><span>担当デザイナー</span><b>${esc(d.designerName)}</b></div>` : ""}
+    <div><span>お支払い期限</span><b>${fmtJpDate(p.dueDate)}</b></div>
+    <div class="total"><span>金額（税込）</span><b>${yen(p.amount)}</b></div>`;
+  $("#payCard").hidden = !p.card;
+  $("#payBank").hidden = !p.bank || !!p.bankReportedAt;
+  $("#bankDone").hidden = !p.bankReportedAt;
+  $("#payNone").hidden = p.card || p.bank;
+  $("#bankInfo").textContent = p.bankInfo;
+  $("#bankNote").textContent = `振込名義の前に、ご注文番号「${d.code.replace(/^TM-20/, "").replace(/-/g, "")}」を入れてください（例：${d.code.replace(/^TM-20/, "").replace(/-/g, "")} ヤマダタロウ）。振込手数料はお客様のご負担となります。`;
+  show("sPay");
+}
+$("#payCard").onclick = async () => {
+  const b = $("#payCard"); b.disabled = true;
+  try {
+    const r = await api("pay/card", { method: "POST" });
+    const data = await r.json();
+    if (!r.ok) throw 0;
+    if (data.redirect) { location.href = data.redirect; return; }
+    toast("お支払いが完了しました"); boot();
+  } catch { toast("決済ページを開けませんでした。時間をおいてお試しください。", true); b.disabled = false; }
+};
+$("#payBank").onclick = () => {
+  $("#bankBox").classList.add("show"); $("#payBank").hidden = true;
+  $("#bankBox").scrollIntoView({ behavior: "smooth", block: "center" });
+};
+$("#bankReported").onclick = async () => {
+  const b = $("#bankReported"); b.disabled = true;
+  try {
+    const r = await api("pay/bank-reported", { method: "POST" });
+    if (!r.ok && r.status !== 409) throw 0;
+    $("#bankBox").classList.remove("show"); boot();
+  } catch { toast("送信できませんでした。時間をおいてお試しください。", true); b.disabled = false; }
+};
+function showMaking(data) {
+  const d = data.delivery;
+  $("#makingCode").textContent = `ORDER No. ${d.code}`;
+  $("#makingTitle").innerHTML = `${esc(d.clientName)} 様<br>お支払いありがとうございました`;
+  $("#makingText").innerHTML = `ただいま${d.designerName ? `、${esc(d.designerName)}が` : ""}デザインを制作しています。<br>完成しましたらご連絡いたします。<br>このページで、デザインをお届けします 🎁`;
+  show("sMaking");
+}
+// カード決済から戻ってきた時：入金を確認してから画面を出す
+async function afterPrepay() {
+  const state = params.get("pay"), sessionId = params.get("session_id");
+  history.replaceState(null, "", location.pathname + "?id=" + slug);
+  params.delete("pay"); params.delete("session_id");
+  if (state !== "success" || !sessionId) { toast("お支払いはキャンセルされました"); return; }
+  for (let i = 0; i < 3; i++) {
+    try {
+      const r = await api("pay/confirm", { method: "POST", body: JSON.stringify({ sessionId }) });
+      if ((await r.json()).paid) { toast("お支払いが完了しました。ありがとうございます！"); confetti(); return; }
+    } catch {}
+    await new Promise((ok) => setTimeout(ok, 1500));
+  }
+  toast("お支払いの確認に時間がかかっています。少しおいて再読み込みしてください。");
 }
 
 // ---------- パスワード ----------
@@ -626,7 +751,7 @@ async function afterPayment() {
   scroll();
 }
 
-boot();
+(params.get("pay") ? afterPrepay() : Promise.resolve()).then(boot);
 </script>
 </body>
 </html>
