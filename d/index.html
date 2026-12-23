@@ -439,7 +439,9 @@ function showPay(data) {
     <div><span>制作物</span><b>${esc(d.title)}</b></div>
     ${d.designerName ? `<div><span>担当デザイナー</span><b>${esc(d.designerName)}</b></div>` : ""}
     <div><span>お支払い期限</span><b>${fmtJpDate(p.dueDate)}</b></div>
-    <div class="total"><span>金額（税込）</span><b>${yen(p.amount)}</b></div>`;
+    <div><span>プラン料金（税別）</span><b>${yen(d.planPrice)}</b></div>
+    <div><span>消費税（10%）</span><b>${yen(p.amount - d.planPrice)}</b></div>
+    <div class="total"><span>お支払い金額（税込）</span><b>${yen(p.amount)}</b></div>`;
   $("#payCard").hidden = !p.card;
   $("#payBank").hidden = !p.bank || !!p.bankReportedAt;
   $("#bankDone").hidden = !p.bankReportedAt;
@@ -669,7 +671,7 @@ let selected = null; // 数値(%) | "custom" | "none"
 function setupTips() {
   const box = $("#amounts");
   box.innerHTML = "";
-  $("#planNote").innerHTML = `ご利用プラン <b>${yen(TIPS.planPrice)}</b> に対する割合でお選びいただけます`;
+  $("#planNote").innerHTML = `ご利用プラン <b>${yen(TIPS.planPrice)}</b>（税別）に対する割合でお選びいただけます`;
   $("#customAmount").min = TIPS.minCustom;
   $("#customAmount").placeholder = `金額を入力（${yen(TIPS.minCustom)}〜）`;
   const items = [
