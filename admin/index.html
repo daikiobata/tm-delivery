@@ -175,7 +175,7 @@
         金額は自動で計算され、Stripe の決済ページもその金額で作られます。</p>
       <form id="tipForm">
         <div class="row">
-          <div class="field"><label>プラン料金（円）</label><input name="plans" placeholder="30000, 50000"><span class="help">カンマ区切り。納品作成時に選びます</span></div>
+          <div class="field"><label>プラン料金（税別・円）</label><input name="plans" placeholder="30000, 50000"><span class="help">カンマ区切り。お客様には消費税10%を足した額を請求します</span></div>
           <div class="field"><label>チップの割合（%）</label><input name="rates" placeholder="3, 5, 8"><span class="help">カンマ区切り・最大5つ</span></div>
           <div class="field"><label>「自由に」の最低額（円）</label><input name="minCustom" type="number" min="50" step="50"></div>
         </div>
@@ -198,8 +198,10 @@
     </div>
     <div class="card">
       <h3>freee 連携</h3>
-      <p>チップを受け取ると、freee に <b>取引（未決済の収入）</b> と <b>領収書（freee請求書・未送付）</b> を自動で作ります。<br>
-        領収書は freee の画面から確認してお客様へ送ってください。</p>
+      <p>freee に次を自動で作ります。書類は未送付で作られるので、freee の画面で確認してからお客様へ送ってください。<br>
+        ・前金の入金時：取引（前受金）と、前金の領収書（消費税の記載なし）<br>
+        ・納品時：前受金から売上高への振替と、適格請求書（お支払い済み）<br>
+        ・チップの受取時：取引（売上高）と、領収書</p>
       <div class="status-line"><span class="dot" id="freeeDot"></span>freee との接続<span class="sub" id="freeeTxt"></span></div>
       <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn btn-primary btn-sm" id="freeeConnect" type="button">freee と接続する</button>
@@ -207,12 +209,13 @@
       </div>
       <form id="freeeForm" class="hidden" style="margin-top:16px">
         <div class="row">
-          <div class="field"><label>勘定科目</label><select name="accountItemId"></select></div>
-          <div class="field"><label>税区分</label><select name="taxCode"></select></div>
-          <div class="field"><label>領収書の消費税率</label><select name="receiptTaxRate">
+          <div class="field"><label>売上の勘定科目</label><select name="accountItemId"></select></div>
+          <div class="field"><label>売上の税区分</label><select name="taxCode"></select></div>
+          <div class="field"><label>前金の勘定科目</label><select name="prepayAccountItemId"></select></div>
+          <div class="field"><label>チップ領収書の消費税率</label><select name="receiptTaxRate">
             <option value="10">10%</option><option value="8">8%</option><option value="0">0%（対象外）</option></select></div>
         </div>
-        <span class="help">勘定科目・税区分は税理士さんの方針に合わせて選んでください。両方を選ぶまで freee には送られません（受取済みのチップは後から送れます）。</span>
+        <span class="help">税理士さんの方針：売上高 / 課税売上10% / 前受金 / 10%。保存するまで freee には送られません（受取済みの分は後から送れます）。</span>
         <div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn btn-primary btn-sm">保存</button></div>
       </form>
       <p style="margin-top:14px;margin-bottom:0;font-size:13px;color:var(--muted);line-height:1.9" id="freeeHelp"></p>
@@ -319,11 +322,13 @@ function renderList() {
   const opened = delivered.filter((d) => d.openedAt).length;
   const waiting = LIST.filter((d) => d.payStatus === "unpaid").length;
   const making = LIST.filter((d) => !d.deliveredAt && d.payStatus === "paid").length;
+  const deposit = LIST.filter((d) => !d.deliveredAt && d.payStatus === "paid" && d.payMethod).reduce((s, d) => s + (d.paidAmount || 0), 0);
   const tipSum = LIST.reduce((s, d) => s + d.tipTotal, 0);
   const tipCount = LIST.reduce((s, d) => s + d.tips.filter((t) => t.status !== "pending").length, 0);
   $("#stats").innerHTML = `
     <div class="stat"><small>入金待ち</small><b>${waiting}</b></div>
     <div class="stat"><small>制作中</small><b>${making}</b></div>
+    <div class="stat"><small title="入金済みで、まだ納品していない案件の合計。freee の前受金の残高と見比べます">前受金（未納品）</small><b>${yen(deposit)}</b></div>
     <div class="stat"><small>納品数</small><b>${total}</b></div>
     <div class="stat"><small>開封率</small><b>${total ? Math.round(opened / total * 100) : 0}%</b></div>
     <div class="stat"><small>チップ合計（${tipCount}件）</small><b>${yen(tipSum)}</b></div>`;
@@ -398,7 +403,7 @@ $("#newBtn").onclick = () => {
 function shareText(d, pw) {
   if (!d.deliveredAt) {
     return `${d.clientName} 様\n\n先日はお打ち合わせありがとうございました。\nデザインおまかせプランの前金のお支払いを、下記のページからお願いいたします。\n（クレジットカード・銀行振込に対応しています）\n\n` +
-      `▼ お支払いページ\n${d.url}\n▼ パスワード\n${pw}\n\nお支払い金額：${yen(d.planPrice)}（税込）\nお支払い期限：${fmtDate(d.payDueDate)}\n\n` +
+      `▼ お支払いページ\n${d.url}\n▼ パスワード\n${pw}\n\nお支払い金額：${yen(d.payAmount)}（税込）\nお支払い期限：${fmtDate(d.payDueDate)}\n\n` +
       `入金を確認しだい、制作を始めます。\n完成したデザインも、同じページでお届けします。\n\nTEAMMATE ${d.designerName || ""}`;
   }
   return `${d.clientName} 様\n\nデザインが完成しましたので、下記よりご確認ください。\n\n▼ 納品ページ\n${d.url}\n▼ パスワード\n${pw || "お支払いの際にお送りしたものと同じです"}\n` +
@@ -413,8 +418,8 @@ function openDetail(id, freshPassword, showShare) {
     return i < now ? "done" : i === now ? "now" : "";
   };
   const payInfo = d.payStatus === "paid"
-    ? (d.payMethod ? `<b>${yen(d.paidAmount ?? d.planPrice)}</b> 入金済み（${d.payMethod === "card" ? "カード" : "銀行振込"}・${fmtDateTime(d.paidAt)}）` : "前金なし")
-    : `<b>${yen(d.planPrice)}</b> 入金待ち（期限 ${fmtDate(d.payDueDate)}）` +
+    ? (d.payMethod ? `<b>${yen(d.paidAmount ?? d.payAmount)}</b> 入金済み（${d.payMethod === "card" ? "カード" : "銀行振込"}・${fmtDateTime(d.paidAt)}）` : "前金なし")
+    : `<b>${yen(d.payAmount)}</b>（税込） 入金待ち（期限 ${fmtDate(d.payDueDate)}）` +
       (d.bankReportedAt ? `<br><span style="color:#8a6d00">${fmtDateTime(d.bankReportedAt)} にお客様から「振り込みました」と連絡がありました</span>` : "");
   const upBox = (k, label, accept, ico) => `
     <div class="up ${d[k] ? "has" : ""}" data-kind="${k}">
@@ -454,6 +459,14 @@ function openDetail(id, freshPassword, showShare) {
           ${d.payStatus === "unpaid" ? `<div><button class="btn btn-primary btn-sm" id="markPaid">銀行振込の入金を確認した → 入金済みにする</button>
             <p class="sub" style="margin-top:6px">カード払いは自動で「入金済み」になります。</p></div>`
           : d.payMethod === "bank" && !d.deliveredAt ? `<div><button class="btn btn-ghost btn-sm" id="markUnpaid">入金済みを取り消す</button></div>` : ""}
+          ${d.payStatus === "paid" && d.payMethod && ME.freee ? (() => {
+            const F = d.freee, done = F.deal && F.receipt && (!d.deliveredAt || (F.sales && F.invoice));
+            const row = (ok, t) => `${t}：${ok ? "登録済み" : "未登録"}`;
+            return `<div class="sub" style="line-height:1.9">freee<br>${row(F.deal && F.receipt, "入金時（前受金・領収書）")}` +
+              (d.deliveredAt || F.sales ? `<br>${row(F.sales && F.invoice, "納品時（売上高・適格請求書）")}` : "") +
+              (F.error ? `<br><span style="color:#c0392b">${esc(F.error)}</span>` : "") +
+              (done ? "" : `<br><button type="button" class="btn btn-ghost btn-sm" id="freeePrepay">freee に送る</button>`) + `</div>`;
+          })() : ""}
         </div>
       </div>
 
@@ -556,10 +569,16 @@ function openDetail(id, freshPassword, showShare) {
     } catch (err) { toast(err.message, true); }
   };
   if ($("#markPaid")) $("#markPaid").onclick = () => {
-    if (confirm(`${d.clientName} 様の前金 ${yen(d.planPrice)} を「入金済み」にします。銀行口座への入金を確認しましたか？`)) act("payment", { paid: true }, "入金済みにしました", freshPassword);
+    if (confirm(`${d.clientName} 様の前金 ${yen(d.payAmount)}（税込） を「入金済み」にします。銀行口座への入金を確認しましたか？`)) act("payment", { paid: true }, "入金済みにしました", freshPassword);
+  };
+  if ($("#freeePrepay")) $("#freeePrepay").onclick = async (e) => {
+    e.target.disabled = true; e.target.textContent = "送信中…";
+    try { await api("freee/prepay/" + d.id, { method: "POST" }); toast("freee に登録しました"); }
+    catch (err) { toast(err.message, true); }
+    await loadList(); openDetail(d.id, freshPassword);
   };
   if ($("#markUnpaid")) $("#markUnpaid").onclick = () => {
-    if (confirm("入金済みを取り消して「入金待ち」に戻しますか？")) act("payment", { paid: false }, "入金待ちに戻しました", freshPassword);
+    if (confirm("入金済みを取り消して「入金待ち」に戻しますか？" + (d.freee.deal ? "\nfreee に登録した取引と領収書は自動では消えません。freee の画面で削除してください。" : ""))) act("payment", { paid: false }, "入金待ちに戻しました", freshPassword);
   };
   if ($("#publishForm")) $("#publishForm").onsubmit = (e) => {
     e.preventDefault();
@@ -568,7 +587,7 @@ function openDetail(id, freshPassword, showShare) {
     act("publish", { expiresAt: f.expiresAt.value, resetPassword: f.resetPassword.checked }, "納品ページを公開しました");
   };
   if ($("#unpublish")) $("#unpublish").onclick = () => {
-    if (confirm("納品ページの公開を取り消して「制作中」の表示に戻しますか？")) act("unpublish", {}, "公開を取り消しました");
+    if (confirm("納品ページの公開を取り消して「制作中」の表示に戻しますか？" + (d.freee.sales ? "\nfreee の売上と請求書はそのまま残ります（もう一度納品しても二重には作りません）。" : ""))) act("unpublish", {}, "公開を取り消しました");
   };
   if ($("#showShare")) $("#showShare").onclick = () => openDetail(d.id, null, true);
   $("#copyUrl").onclick = () => copy(d.url, "URLをコピーしました");
@@ -639,7 +658,7 @@ function openDetail(id, freshPassword, showShare) {
 function planSelect(current) {
   const plans = [...new Set([...(ME.plans || []), ...(current ? [current] : [])])].sort((a, b) => a - b);
   const sel = current ?? plans[0];
-  return `<select name="planPrice">${plans.map((p) => `<option value="${p}"${p === sel ? " selected" : ""}>${yen(p)} プラン</option>`).join("")}</select>`;
+  return `<select name="planPrice">${plans.map((p) => `<option value="${p}"${p === sel ? " selected" : ""}>${yen(p)} プラン（税込 ${yen(Math.floor(p * 110 / 100))}）</option>`).join("")}</select>`;
 }
 const nums = (s) => String(s).split(/[,、\s]+/).map(Number).filter((n) => n > 0);
 function renderPreview() {
@@ -687,11 +706,11 @@ async function loadFreee() {
   $("#freeeTxt").textContent = "確認中…";
   let F;
   try { F = await api("freee"); } catch (err) { $("#freeeTxt").textContent = err.message; return; }
-  const ready = F.connected && F.config.accountItemId && F.config.taxCode;
+  const ready = F.connected && F.config.accountItemId && F.config.taxCode && F.config.prepayAccountItemId;
   $("#freeeDot").classList.toggle("on", !!ready);
   $("#freeeTxt").textContent = !F.appConfigured ? "未設定（FREEE_CLIENT_ID / FREEE_CLIENT_SECRET）"
     : !F.connected ? "未接続" : F.error ? "エラー：" + F.error
-    : `接続済み（${F.companyName || "事業所"}）` + (ready ? "" : "・勘定科目と税区分を選んでください");
+    : `接続済み（${F.companyName || "事業所"}）` + (ready ? "" : "・下の設定を確認して保存してください");
   $("#freeeConnect").classList.toggle("hidden", !F.appConfigured);
   $("#freeeConnect").textContent = F.connected ? "接続し直す" : "freee と接続する";
   $("#freeeDisconnect").classList.toggle("hidden", !F.connected);
@@ -699,6 +718,12 @@ async function loadFreee() {
   const f = $("#freeeForm");
   f.classList.toggle("hidden", !(F.connected && F.accountItems));
   if (F.accountItems) {
+    // 未設定なら税理士さんの方針どおりの候補を選んでおく（保存を押すまでは有効にならない）
+    const C = F.config, byName = (list, n) => list.find((x) => x.name === n);
+    C.accountItemId ||= byName(F.accountItems, "売上高")?.id; C.taxCode ||= byName(F.taxes, "課税売上10%")?.code;
+    C.prepayAccountItemId ||= F.prepayAccountItems[0]?.id;
+    f.prepayAccountItemId.innerHTML = `<option value="">選んでください</option>` + F.prepayAccountItems.map((a) =>
+      `<option value="${a.id}"${a.id === C.prepayAccountItemId ? " selected" : ""}>${esc(a.name)}</option>`).join("");
     f.accountItemId.innerHTML = `<option value="">選んでください</option>` + F.accountItems.map((a) =>
       `<option value="${a.id}"${a.id === F.config.accountItemId ? " selected" : ""}>${esc(a.name)}（${esc(a.category)}）</option>`).join("");
     f.taxCode.innerHTML = `<option value="">選んでください</option>` + F.taxes.map((t) =>
@@ -717,7 +742,7 @@ $("#freeeForm").onsubmit = async (e) => {
   e.preventDefault();
   const f = e.target;
   try {
-    await api("freee/config", { method: "PUT", body: { accountItemId: f.accountItemId.value, taxCode: f.taxCode.value, receiptTaxRate: f.receiptTaxRate.value } });
+    await api("freee/config", { method: "PUT", body: { accountItemId: f.accountItemId.value, taxCode: f.taxCode.value, receiptTaxRate: f.receiptTaxRate.value, prepayAccountItemId: f.prepayAccountItemId.value } });
     toast("保存しました"); loadFreee();
   } catch (err) { toast(err.message, true); }
 };
